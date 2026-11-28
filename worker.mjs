@@ -221,6 +221,7 @@ function renderDemo(lease, userId) {
       <button class="btn outline active" data-mode="ops" type="button">1. 운영팀 트리아지 보드</button>
       <button class="btn outline" data-mode="exec" type="button">2. PM/임원 KPI 대시보드</button>
       <button class="btn outline" data-mode="dev" type="button">3. 개발자 터미널 (j/k)</button>
+      <button class="btn outline" data-mode="custom" type="button">4. 내 UI 직접 만들기 · 저장</button>
       <button class="btn secondary" id="btn-copy-prompt" type="button">AI 프롬프트 복사</button>
       <a class="btn danger" href="/blocked">/blocked 403 확인 →</a>
     </div>
@@ -231,8 +232,8 @@ function renderDemo(lease, userId) {
     </section>
 
     <section class="card">
-      <h2>내 크롬 익스텐션으로 4번째 UI 직접 얹기</h2>
-      <p class="muted"><strong>[AI 프롬프트 복사]</strong>를 눌러 ChatGPT·Claude·Gemini에 붙여넣으면, 이 페이지의 <code>#byo-ui-root</code>에 붙는 나만의 Manifest V3 크롬 익스텐션 코드를 바로 생성해 줍니다. <a href="https://github.com/shaul1991/byo-ui">GitHub 스타터 보기</a></p>
+      <h2>BYO-UI 핵심 정의</h2>
+      <p class="muted"><strong>“특정 허용 페이지(<code>/demo</code>) 안에서, 허가받은 클라이언트가 UI를 마음대로 구성해 사용할 수 있는 개방형 웹 캔버스.”</strong><br />4번 탭에서 크롬 익스텐션 없이도 계정별 UI를 직접 작성·저장해 격리된 <code>iframe sandbox</code>에서 실행해 볼 수 있으며, <a href="https://github.com/shaul1991/byo-ui">GitHub 크롬 익스텐션 스타터</a>로도 동일하게 연동됩니다.</p>
       <details>
         <summary style="cursor:pointer;font-weight:600;">원본 API 응답 JSON 보기 (<code>GET /demo/api/orders</code>)</summary>
         <pre id="raw-json">Loading...</pre>
@@ -251,6 +252,151 @@ function renderDemo(lease, userId) {
     let mode = "ops";
     let opsFilter = "all";
     let selIndex = 0;
+    let activeAccount = root.dataset.user || "demo-user@byo-ui.io";
+    let sandboxFrame = null;
+
+    const DEFAULT_CUSTOM_UI = \`<style>
+  body { margin: 0; padding: 16px; background: #0f172a; color: #e2e8f0; font-family: system-ui, sans-serif; }
+  h3 { margin: 0 0 12px; color: #38bdf8; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px; }
+  .card.urgent { border-color: #f43f5e; box-shadow: 0 0 0 1px #f43f5e55; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #334155; }
+  .urgent .tag { background: #be123c; color: #fff; }
+  button { margin-top: 8px; padding: 5px 10px; border: 0; border-radius: 6px; background: #0ea5e9; color: #0f172a; font-weight: 700; cursor: pointer; }
+</style>
+<h3>내 커스텀 네온 SLA 경고 보드 (Sandbox 실행)</h3>
+<div id="grid" class="cards">Loading via byoApi("orders.list")...</div>
+<script>
+  async function draw() {
+    const { orders } = await window.byoApi("orders.list");
+    const grid = document.getElementById("grid");
+    grid.innerHTML = orders.map((o) => {
+      const urgent = o.status === "delayed" || o.slaHoursLeft <= 4;
+      return '<div class="card ' + (urgent ? "urgent" : "") + '">' +
+        '<span class="tag">' + (urgent ? "URGENT " + o.slaHoursLeft + "h" : o.status) + '</span>' +
+        '<h4 style="margin:8px 0 4px">' + o.customer + ' ($' + o.amountUsd + ')</h4>' +
+        '<div style="font-size:13px;color:#94a3b8">' + o.category + ' · Stock: ' + o.stock + '</div>' +
+        '<div style="font-size:13px;margin-top:6px">Note: ' + (o.note || "-") + '</div>' +
+        '<button data-id="' + o.id + '">메모 추가</button>' +
+      '</div>';
+    }).join("");
+    grid.querySelectorAll("button").forEach((b) => {
+      b.onclick = async () => {
+        const note = prompt(b.dataset.id + " 메모 입력:");
+        if (!note) return;
+        await window.byoApi("orders.note", { id: b.dataset.id, note });
+        draw();
+      };
+    });
+  }
+  draw();
+<\\/script>\`;
+
+    function storageKey(acc) { return "byo-ui:saved-ui:v1:" + acc; }
+    function loadSavedUi(acc) {
+      try { return localStorage.getItem(storageKey(acc)) || DEFAULT_CUSTOM_UI; }
+      catch { return DEFAULT_CUSTOM_UI; }
+    }
+    function saveUi(acc, code) {
+      try { localStorage.setItem(storageKey(acc), code); } catch {}
+    }
+
+    function buildSandboxDoc(userHtml) {
+      const bridgeScript = \`<script>
+        window.byoApi = function(action, params) {
+          return new Promise((resolve, reject) => {
+            const requestId = Math.random().toString(36).slice(2) + Date.now();
+            function onMsg(ev) {
+              if (!ev.data || ev.data.type !== "BYO_API_RESULT" || ev.data.requestId !== requestId) return;
+              window.removeEventListener("message", onMsg);
+              if (ev.data.ok) resolve(ev.data.data);
+              else reject(new Error(ev.data.error || "API error"));
+            }
+            window.addEventListener("message", onMsg);
+            window.parent.postMessage({ type: "BYO_API_CALL", requestId, action, params: params || {} }, "*");
+          });
+        };
+      <\\/script>\`;
+      return "<!doctype html><html><head><meta charset='utf-8'>" + bridgeScript + "</head><body>" + userHtml + "</body></html>";
+    }
+
+    window.addEventListener("message", async (ev) => {
+      if (!sandboxFrame || ev.source !== sandboxFrame.contentWindow) return;
+      if (!ev.data || ev.data.type !== "BYO_API_CALL") return;
+      const { requestId, action, params } = ev.data;
+      try {
+        let result;
+        if (action === "orders.list") {
+          const { data } = await callApi("/demo/api/orders");
+          orders = data.orders;
+          result = data;
+          statusEl.textContent = "Sandbox → postMessage Bridge → GET /demo/api/orders (200 OK · 계정: " + activeAccount + ")";
+        } else if (action === "catalog.get") {
+          const { data } = await callApi("/demo/api/catalog");
+          result = data;
+        } else if (action === "orders.note" && params?.id) {
+          const { data } = await callApi("/demo/api/orders/" + encodeURIComponent(params.id) + "/note", {
+            method: "POST",
+            body: JSON.stringify({ note: String(params.note ?? "") }),
+          });
+          orders = orders.map((x) => (x.id === params.id ? data.order : x));
+          result = data;
+          statusEl.textContent = "Sandbox → postMessage Bridge → POST /demo/api/orders/" + params.id + "/note (200 OK)";
+        } else {
+          throw new Error("허용되지 않은 API action: " + action);
+        }
+        sandboxFrame.contentWindow?.postMessage({ type: "BYO_API_RESULT", requestId, ok: true, data: result }, "*");
+      } catch (err) {
+        sandboxFrame.contentWindow?.postMessage({ type: "BYO_API_RESULT", requestId, ok: false, error: err.message }, "*");
+      }
+    });
+
+    function renderCustom() {
+      const saved = loadSavedUi(activeAccount);
+      stage.innerHTML = \`
+        <div class="row" style="justify-content:space-between;">
+          <div><strong>계정별 커스텀 UI 편집 · Sandbox 실행</strong></div>
+          <div class="row" style="margin:0;">
+            <label style="font-size:0.88rem;color:var(--muted);">계정:
+              <select id="acc-select" style="padding:0.35rem 0.5rem;border:1px solid var(--line);border-radius:6px;">
+                <option value="demo-user@byo-ui.io" \${activeAccount==="demo-user@byo-ui.io"?"selected":""}>demo-user@byo-ui.io</option>
+                <option value="ops-lead@byo-ui.io" \${activeAccount==="ops-lead@byo-ui.io"?"selected":""}>ops-lead@byo-ui.io</option>
+              </select>
+            </label>
+            <button type="button" class="btn" id="btn-run-ui">계정에 저장 &amp; 실행</button>
+            <button type="button" class="btn outline" id="btn-reset-ui">기본 템플릿 복원</button>
+          </div>
+        </div>
+        <p class="muted" style="font-size:0.88rem;margin:0.35rem 0 0.65rem;">아래 HTML/CSS/JS를 직접 수정하거나 AI가 생성한 코드를 붙여넣고 <strong>[계정에 저장 &amp; 실행]</strong>을 누르면, 격리된 <code>iframe sandbox="allow-scripts"</code> 안에서 <code>window.byoApi("orders.list")</code>로 실제 <code>/demo/api/orders</code>를 호출합니다.</p>
+        <textarea id="custom-code" style="width:100%;min-height:11rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:0.82rem;padding:0.75rem;border:1px solid var(--line);border-radius:8px;background:#fcfdfd;"></textarea>
+        <div style="margin-top:0.85rem;">
+          <iframe id="byo-sandbox" sandbox="allow-scripts allow-modals" style="width:100%;min-height:22rem;border:1px solid var(--line);border-radius:10px;background:#0f172a;" title="BYO-UI Account Sandbox"></iframe>
+        </div>
+      \`;
+      const ta = document.getElementById("custom-code");
+      const frame = document.getElementById("byo-sandbox");
+      sandboxFrame = frame;
+      ta.value = saved;
+      frame.srcdoc = buildSandboxDoc(saved);
+
+      document.getElementById("acc-select").onchange = (e) => {
+        activeAccount = e.target.value;
+        statusEl.textContent = "계정 전환됨: " + activeAccount + " (저장된 UI 로드)";
+        renderCustom();
+      };
+      document.getElementById("btn-run-ui").onclick = () => {
+        saveUi(activeAccount, ta.value);
+        frame.srcdoc = buildSandboxDoc(ta.value);
+        statusEl.textContent = activeAccount + " 계정에 커스텀 UI 저장 및 Sandbox 실행 완료!";
+      };
+      document.getElementById("btn-reset-ui").onclick = () => {
+        saveUi(activeAccount, DEFAULT_CUSTOM_UI);
+        ta.value = DEFAULT_CUSTOM_UI;
+        frame.srcdoc = buildSandboxDoc(DEFAULT_CUSTOM_UI);
+        statusEl.textContent = activeAccount + " 계정 UI를 기본 템플릿으로 복원했습니다.";
+      };
+    }
 
     async function callApi(path, opts = {}) {
       const res = await fetch(path, {
@@ -367,7 +513,8 @@ function renderDemo(lease, userId) {
       rawEl.textContent = JSON.stringify({ orders }, null, 2);
       if (mode === "ops") renderOps();
       else if (mode === "exec") renderExec();
-      else renderDev();
+      else if (mode === "dev") renderDev();
+      else renderCustom();
     }
 
     document.querySelectorAll("[data-mode]").forEach((btn) => {
@@ -387,15 +534,15 @@ function renderDemo(lease, userId) {
 
     document.getElementById("btn-copy-prompt").onclick = async () => {
       const promptText = [
-        "https://byo-ui.io/demo 페이지의 #byo-ui-root 에 마운트되는 Manifest V3 Chrome Extension (content.js)을 만들어줘.",
-        "- 인증 토큰은 document.getElementById('byo-ui-root').dataset.lease 에서 읽어 'X-Page-Lease' 헤더로 전송",
-        "- GET /demo/api/orders 응답 구조: { ok: true, orders: [{ id, customer, category, amountUsd, status, stock, priority, slaHoursLeft, owner, note }] }",
-        "- POST /demo/api/orders/:id/note 바디: { note: string }",
-        "- Shadow DOM으로 스타일을 격리하고, 내가 원하는 독창적인 UI(예: SLA 4시간 이하 주문만 강조하는 카드 보드)로 구성해줘."
+        "https://byo-ui.io/demo 의 4번 탭(Sandbox)에 붙여넣을 단일 HTML/CSS/JS 코드를 만들어줘.",
+        "- 데이터 조회: const { orders } = await window.byoApi('orders.list')",
+        "- orders 항목 구조: { id, customer, category, amountUsd, status, stock, priority, slaHoursLeft, owner, note }",
+        "- 메모 저장: await window.byoApi('orders.note', { id, note })",
+        "- 제약 없이 독창적인 UI(예: SLA 위험도별 칸반, 다크 네온 카드, 필터·차트 등)로 구성해줘."
       ].join("\\n");
       try {
         await navigator.clipboard.writeText(promptText);
-        statusEl.textContent = "AI 프롬프트가 클립보드에 복사되었습니다! ChatGPT/Claude/Gemini에 붙여넣어 보세요.";
+        statusEl.textContent = "AI 프롬프트 복사 완료! ChatGPT/Claude/Gemini에 붙여넣어 나온 코드를 4번 탭에 넣어보세요.";
       } catch {
         prompt("아래 프롬프트를 복사하세요:", promptText);
       }
