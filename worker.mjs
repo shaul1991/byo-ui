@@ -63,22 +63,22 @@ function parseCookies(header = "") {
   return out;
 }
 
-export async function issueDemoLease({ userId, secret, ttlSec = 300, nowSec = Math.floor(Date.now() / 1000) }) {
-  const payload = { sub: userId, path: "/demo", scopes: ["orders:read", "orders:note"], iat: nowSec, exp: nowSec + ttlSec };
+export async function issueDemoLease({ userId, allowedPath = "/demo", secret, ttlSec = 300, nowSec = Math.floor(Date.now() / 1000) }) {
+  const payload = { sub: userId, path: allowedPath, scopes: ["orders:read", "orders:note"], iat: nowSec, exp: nowSec + ttlSec };
   const body = toBase64Url(enc.encode(JSON.stringify(payload)));
   const sig = await hmacSign(secret, body);
   return `${body}.${sig}`;
 }
 
-export async function verifyDemoRequest(request, { secret, expectedOrigin, requiredScope, nowSec = Math.floor(Date.now() / 1000) }) {
+export async function verifyDemoRequest(request, { secret, expectedOrigin, allowedPath = "/demo", requiredScope, nowSec = Math.floor(Date.now() / 1000) }) {
   const fetchSite = request.headers.get("sec-fetch-site");
   if (fetchSite && fetchSite !== "same-origin") {
     return { ok: false, status: 403, error: `Cross-origin request blocked (Sec-Fetch-Site: ${fetchSite})` };
   }
   const referer = request.headers.get("referer") || "";
-  const allowedPrefix = `${expectedOrigin}/demo`;
+  const allowedPrefix = `${expectedOrigin}${allowedPath}`;
   if (referer !== allowedPrefix && !referer.startsWith(`${allowedPrefix}/`) && !referer.startsWith(`${allowedPrefix}?`)) {
-    return { ok: false, status: 403, error: "Request must originate from /demo" };
+    return { ok: false, status: 403, error: `Request must originate from ${allowedPath}` };
   }
   const cookies = parseCookies(request.headers.get("cookie") || "");
   if (!cookies.byo_demo_lease) {
@@ -97,7 +97,7 @@ export async function verifyDemoRequest(request, { secret, expectedOrigin, requi
   } catch {
     return { ok: false, status: 403, error: "Malformed page lease payload" };
   }
-  if (payload.path !== "/demo") return { ok: false, status: 403, error: `Lease path mismatch (${payload.path})` };
+  if (payload.path !== allowedPath) return { ok: false, status: 403, error: `Lease path mismatch (${payload.path})` };
   if (!Number.isFinite(payload.exp) || payload.exp < nowSec) return { ok: false, status: 403, error: "Page lease expired" };
   if (requiredScope && (!Array.isArray(payload.scopes) || !payload.scopes.includes(requiredScope))) {
     return { ok: false, status: 403, error: `Missing required scope: ${requiredScope}` };
@@ -180,6 +180,14 @@ function renderHome() {
       <a class="btn outline" href="https://github.com/shaul1991/byo-ui">GitHub Starter</a>
     </div>
     <section class="card">
+      <h2>내 전용 BYO-UI 페이지 열기 (<code>byo-ui.io/{user-name}</code>)</h2>
+      <p class="muted">원하는 사용자 이름을 입력하면 해당 경로 전용 쿠키(<code>Path=/{user-name}</code>)와 <code>X-Page-Lease</code>가 발급되는 개인 캔버스가 열립니다.</p>
+      <form class="row" onsubmit="event.preventDefault(); const u=document.getElementById('uname').value.trim().toLowerCase(); if(/^[a-z0-9][a-z0-9_-]{1,31}$/.test(u)) location.href='/'+u;">
+        <input id="uname" placeholder="예: shaul" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{1,31}" required style="padding:0.55rem 0.75rem;border:1px solid var(--line);border-radius:8px;font-size:0.95rem;" />
+        <button class="btn" type="submit">내 페이지 열기 →</button>
+      </form>
+    </section>
+    <section class="card">
       <h2>서비스 제공자 vs 사용자</h2>
       <ul>
         <li><strong>서비스 제공자</strong>: “무슨 화면이 필요할지 몰라서, 검증된 API·권한·안전한 페이지(<code>/demo</code>)는 다 준비해 뒀어.”</li>
@@ -199,13 +207,14 @@ function renderHome() {
 </html>`;
 }
 
-function renderDemo(lease, userId) {
+function renderDemo(lease, userId, { basePath = "/demo", defaultMode = "ops" } = {}) {
+  const isPersonal = basePath !== "/demo";
   return `<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BYO-UI Live Demo (/demo)</title>
+  <title>${isPersonal ? `BYO-UI Personal Canvas (${basePath})` : "BYO-UI Live Demo (/demo)"}</title>
   <style>${SHARED_CSS}</style>
 </head>
 <body>
@@ -214,28 +223,30 @@ function renderDemo(lease, userId) {
     <nav><a href="/demo">Live Demo (/demo)</a><a href="/blocked">Blocked Test (/blocked)</a><a href="https://github.com/shaul1991/byo-ui">GitHub</a></nav>
   </div></header>
   <main class="wrap">
-    <h1>같은 API, 전혀 다른 3가지 UI (<code>/demo</code>)</h1>
-    <p class="muted">백엔드 API(<code>GET /demo/api/orders</code>)는 단 한 줄도 바뀌지 않습니다. 아래 버튼으로 UI만 갈아끼워 보고, <code>/blocked</code>에서는 같은 API가 <code>403</code>으로 차단되는 경계까지 직접 확인해 보세요.</p>
+    <h1>${isPersonal ? `${userId}의 개인 BYO-UI 캔버스 (<code>${basePath}</code>)` : "같은 API, 전혀 다른 3가지 UI (<code>/demo</code>)"}</h1>
+    <p class="muted">${isPersonal
+      ? `이 페이지는 <code>${basePath}</code> 전용 단기 토큰(<code>X-Page-Lease</code>)과 <code>Path=${basePath}</code> 쿠키로 보호됩니다. 다른 경로에서는 <code>${basePath}/api/*</code> 호출이 <code>403</code>으로 차단됩니다.`
+      : "백엔드 API(<code>GET /demo/api/orders</code>)는 단 한 줄도 바뀌지 않습니다. 아래 버튼으로 UI만 갈아끼워 보고, <code>/blocked</code>에서는 같은 API가 <code>403</code>으로 차단되는 경계까지 직접 확인해 보세요."}</p>
 
     <div class="row">
-      <button class="btn outline active" data-mode="ops" type="button">1. 운영팀 트리아지 보드</button>
-      <button class="btn outline" data-mode="exec" type="button">2. PM/임원 KPI 대시보드</button>
-      <button class="btn outline" data-mode="dev" type="button">3. 개발자 터미널 (j/k)</button>
-      <button class="btn outline" data-mode="custom" type="button">4. 내 UI 직접 만들기 · 저장</button>
+      <button class="btn outline ${defaultMode === "ops" ? "active" : ""}" data-mode="ops" type="button">1. 운영팀 트리아지 보드</button>
+      <button class="btn outline ${defaultMode === "exec" ? "active" : ""}" data-mode="exec" type="button">2. PM/임원 KPI 대시보드</button>
+      <button class="btn outline ${defaultMode === "dev" ? "active" : ""}" data-mode="dev" type="button">3. 개발자 터미널 (j/k)</button>
+      <button class="btn outline ${defaultMode === "custom" ? "active" : ""}" data-mode="custom" type="button">4. 내 UI 직접 만들기 · 저장</button>
       <button class="btn secondary" id="btn-copy-prompt" type="button">AI 프롬프트 복사</button>
       <a class="btn danger" href="/blocked">/blocked 403 확인 →</a>
     </div>
-    <p id="demo-status" class="muted" style="font-size:0.88rem;margin:0.25rem 0 0.75rem;">Loading /demo/api/orders with X-Page-Lease...</p>
+    <p id="demo-status" class="muted" style="font-size:0.88rem;margin:0.25rem 0 0.75rem;">Loading ${basePath}/api/orders with X-Page-Lease...</p>
 
-    <section id="byo-ui-root" class="card" data-lease="${lease}" data-user="${userId}">
+    <section id="byo-ui-root" class="card" data-lease="${lease}" data-user="${userId}" data-base="${basePath}">
       <div id="stage">불러오는 중...</div>
     </section>
 
     <section class="card">
       <h2>BYO-UI 핵심 정의</h2>
-      <p class="muted"><strong>“특정 허용 페이지(<code>/demo</code>) 안에서, 허가받은 클라이언트가 UI를 마음대로 구성해 사용할 수 있는 개방형 웹 캔버스.”</strong><br />4번 탭에서 크롬 익스텐션 없이도 계정별 UI를 직접 작성·저장해 격리된 <code>iframe sandbox</code>에서 실행해 볼 수 있으며, <a href="https://github.com/shaul1991/byo-ui">GitHub 크롬 익스텐션 스타터</a>로도 동일하게 연동됩니다.</p>
+      <p class="muted"><strong>“특정 허용 페이지(<code>${basePath}</code>) 안에서, 허가받은 클라이언트가 UI를 마음대로 구성해 사용할 수 있는 개방형 웹 캔버스.”</strong><br />4번 탭에서 크롬 익스텐션 없이도 계정별 UI를 직접 작성·저장해 격리된 <code>iframe sandbox</code>에서 실행해 볼 수 있으며, <a href="https://github.com/shaul1991/byo-ui">GitHub 크롬 익스텐션 스타터</a>로도 동일하게 연동됩니다.</p>
       <details>
-        <summary style="cursor:pointer;font-weight:600;">원본 API 응답 JSON 보기 (<code>GET /demo/api/orders</code>)</summary>
+        <summary style="cursor:pointer;font-weight:600;">원본 API 응답 JSON 보기 (<code>GET ${basePath}/api/orders</code>)</summary>
         <pre id="raw-json">Loading...</pre>
       </details>
     </section>
@@ -247,9 +258,10 @@ function renderDemo(lease, userId) {
     const statusEl = document.getElementById("demo-status");
     const rawEl = document.getElementById("raw-json");
     const lease = root.dataset.lease;
+    const basePath = root.dataset.base || "/demo";
 
     let orders = [];
-    let mode = "ops";
+    let mode = "${defaultMode}";
     let opsFilter = "all";
     let selIndex = 0;
     let activeAccount = root.dataset.user || "demo-user@byo-ui.io";
@@ -329,23 +341,23 @@ function renderDemo(lease, userId) {
       try {
         let result;
         if (action === "orders.list") {
-          const { data } = await callApi("/demo/api/orders");
+          const { data } = await callApi(basePath + "/api/orders");
           orders = data.orders;
           result = data;
-          statusEl.textContent = "Sandbox → postMessage Bridge → GET /demo/api/orders (200 OK · 계정: " + activeAccount + ")";
+          statusEl.textContent = "Sandbox → postMessage Bridge → GET " + basePath + "/api/orders (200 OK · 계정: " + activeAccount + ")";
         } else if (action === "catalog.get") {
-          const { data } = await callApi("/demo/api/catalog");
+          const { data } = await callApi(basePath + "/api/catalog");
           result = data;
         } else if (action === "orders.note" && params?.id) {
           const ok = confirm("[BYO-UI 쓰기 승인] Sandbox UI가 " + params.id + " 주문에 메모를 저장하려 합니다. 허용할까요?");
           if (!ok) throw new Error("사용자가 쓰기 요청을 거부했습니다.");
-          const { data } = await callApi("/demo/api/orders/" + encodeURIComponent(params.id) + "/note", {
+          const { data } = await callApi(basePath + "/api/orders/" + encodeURIComponent(params.id) + "/note", {
             method: "POST",
             body: JSON.stringify({ note: String(params.note ?? "") }),
           });
           orders = orders.map((x) => (x.id === params.id ? data.order : x));
           result = data;
-          statusEl.textContent = "Sandbox → postMessage Bridge → POST /demo/api/orders/" + params.id + "/note (200 OK)";
+          statusEl.textContent = "Sandbox → postMessage Bridge → POST " + basePath + "/api/orders/" + params.id + "/note (200 OK)";
         } else {
           throw new Error("허용되지 않은 API action: " + action);
         }
@@ -453,12 +465,12 @@ function renderDemo(lease, userId) {
           const note = prompt(id + " 운영 메모 입력:", cur?.note || "");
           if (note === null) return;
           try {
-            const { data } = await callApi("/demo/api/orders/" + encodeURIComponent(id) + "/note", {
+            const { data } = await callApi(basePath + "/api/orders/" + encodeURIComponent(id) + "/note", {
               method: "POST",
               body: JSON.stringify({ note }),
             });
             orders = orders.map((x) => (x.id === id ? data.order : x));
-            statusEl.textContent = "POST /demo/api/orders/" + id + "/note → 200 OK (메모 반영됨)";
+            statusEl.textContent = "POST " + basePath + "/api/orders/" + id + "/note → 200 OK (메모 반영됨)";
             render();
           } catch (err) {
             statusEl.textContent = "오류: " + err.message;
@@ -553,9 +565,9 @@ function renderDemo(lease, userId) {
 
     async function load() {
       try {
-        const { status, data } = await callApi("/demo/api/orders");
+        const { status, data } = await callApi(basePath + "/api/orders");
         orders = data.orders;
-        statusEl.textContent = "GET /demo/api/orders → HTTP " + status + " (Page-Scoped Lease 인증 통과 · " + orders.length + "건 로드)";
+        statusEl.textContent = "GET " + basePath + "/api/orders → HTTP " + status + " (Page-Scoped Lease 인증 통과 · " + orders.length + "건 로드)";
         render();
       } catch (err) {
         statusEl.textContent = "API 차단됨: " + err.message;
@@ -639,18 +651,39 @@ export default {
       });
     }
 
-    if (url.pathname.startsWith("/demo/api/")) {
+    const userPageMatch = url.pathname.match(/^\/([a-z0-9][a-z0-9_-]{1,31})\/?$/i);
+    const reserved = new Set(["demo", "blocked", "favicon.ico", "robots.txt"]);
+    if (isRead && userPageMatch && !reserved.has(userPageMatch[1].toLowerCase())) {
+      const username = userPageMatch[1].toLowerCase();
+      const basePath = `/${username}`;
+      const lease = await issueDemoLease({ userId: username, allowedPath: basePath, secret, ttlSec: 300 });
+      const cookie = `byo_demo_lease=1; Path=${basePath}; HttpOnly; ${isHttps ? "Secure; " : ""}SameSite=Strict; Max-Age=300`;
+      return new Response(request.method === "HEAD" ? null : renderDemo(lease, username, { basePath, defaultMode: "custom" }), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Referrer-Policy": "same-origin",
+          "Set-Cookie": cookie,
+        },
+      });
+    }
+
+    const apiMatch = url.pathname.match(/^\/(demo|[a-z0-9][a-z0-9_-]{1,31})\/api\/(.*)$/i);
+    if (apiMatch && apiMatch[1].toLowerCase() !== "blocked") {
+      const scopeName = apiMatch[1].toLowerCase();
+      const allowedPath = `/${scopeName}`;
+      const subPath = apiMatch[2];
       const requiredScope = request.method === "POST" ? "orders:note" : "orders:read";
-      const check = await verifyDemoRequest(request, { secret, expectedOrigin: origin, requiredScope });
+      const check = await verifyDemoRequest(request, { secret, expectedOrigin: origin, allowedPath, requiredScope });
       if (!check.ok) return jsonResponse({ ok: false, error: check.error }, check.status);
 
-      if (request.method === "GET" && url.pathname === "/demo/api/catalog") {
-        return jsonResponse({ ok: true, catalog: CATALOG });
+      if (request.method === "GET" && subPath === "catalog") {
+        return jsonResponse({ ok: true, catalog: { ...CATALOG, allowedPage: allowedPath } });
       }
-      if (request.method === "GET" && url.pathname === "/demo/api/orders") {
-        return jsonResponse({ ok: true, user: check.payload.sub, orders: DEFAULT_ORDERS });
+      if (request.method === "GET" && subPath === "orders") {
+        return jsonResponse({ ok: true, user: check.payload.sub, scope: allowedPath, orders: DEFAULT_ORDERS });
       }
-      const match = url.pathname.match(/^\/demo\/api\/orders\/([^/]+)\/note$/);
+      const match = subPath.match(/^orders\/([^/]+)\/note$/);
       if (request.method === "POST" && match) {
         let body = {};
         try { body = await request.json(); } catch { return jsonResponse({ ok: false, error: "Invalid JSON body" }, 400); }

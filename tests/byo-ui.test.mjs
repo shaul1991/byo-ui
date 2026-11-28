@@ -153,3 +153,42 @@ test("Cloudflare Worker serves /, /demo, /blocked and enforces /demo API lease",
   );
   assert.equal(blockedApi.status, 403);
 });
+
+test("Personal workspace /{user-name} scopes cookie and API strictly to that user path", async () => {
+  const env = { BYO_UI_SECRET: "test-worker-secret" };
+  const pageRes = await worker.fetch(new Request("https://byo-ui.io/shaul"), env);
+  assert.equal(pageRes.status, 200);
+  assert.match(pageRes.headers.get("set-cookie") || "", /Path=\/shaul; HttpOnly; Secure; SameSite=Strict/);
+  const html = await pageRes.text();
+  const lease = html.match(/data-lease="([^"]+)"/)?.[1];
+  assert.ok(lease);
+
+  const okApi = await worker.fetch(
+    new Request("https://byo-ui.io/shaul/api/orders", {
+      headers: {
+        "Sec-Fetch-Site": "same-origin",
+        Referer: "https://byo-ui.io/shaul",
+        Cookie: "byo_demo_lease=1",
+        "X-Page-Lease": lease,
+      },
+    }),
+    env
+  );
+  assert.equal(okApi.status, 200);
+  const okBody = await okApi.json();
+  assert.equal(okBody.user, "shaul");
+  assert.equal(okBody.scope, "/shaul");
+
+  const crossUserApi = await worker.fetch(
+    new Request("https://byo-ui.io/shaul/api/orders", {
+      headers: {
+        "Sec-Fetch-Site": "same-origin",
+        Referer: "https://byo-ui.io/kim",
+        Cookie: "byo_demo_lease=1",
+        "X-Page-Lease": lease,
+      },
+    }),
+    env
+  );
+  assert.equal(crossUserApi.status, 403);
+});
