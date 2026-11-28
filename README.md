@@ -16,7 +16,7 @@ Traditional software forces a trade-off between **fixed SaaS dashboards** (easy 
 
 **BYO-UI** flips the model:
 
-- **Provider:** *"I don't know every screen you'll need, so I prepared governed APIs, permissions, and an authorized canvas page (`/demo`)."*
+- **Provider:** *"Here are our ready-to-use APIs and an authorized canvas page (`/demo`)—customize the UI however you want and use it your way."*
 - **User (+ AI):** *"Give me the API lease and boundary—I'll compose the exact UI I need on my own client resources."*
 
 | Model | UI Freedom | Separate Frontend Hosting | Security Boundary |

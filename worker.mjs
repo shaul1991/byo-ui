@@ -208,8 +208,8 @@ function renderHome(lang = "ko") {
       <h2>${en ? "Provider vs. Client Mindset" : "서비스 제공자 vs 사용자"}</h2>
       <ul>
         <li><strong>${en ? "Provider" : "서비스 제공자"}</strong>: ${en
-          ? "“I don't know every screen you'll need, so I prepared versioned APIs (/v1/), a machine-readable catalog, permissions, and an authorized page.”"
-          : "“무슨 화면이 필요할지 몰라서, 버전 고정 API(/v1/)·카탈로그·권한·안전한 허용 페이지는 다 준비해 뒀어.”"}</li>
+          ? "“Here are our ready-to-use APIs (/v1/) and an authorized page—customize the UI however you want and use it your way.”"
+          : "“준비되어 있는 API(/v1/)와 허용 페이지를 열어둘 테니, UI는 네가 알아서 커스텀해서 사용해.”"}</li>
         <li><strong>${en ? "User (+ AI)" : "사용자 (+ AI)"}</strong>: ${en
           ? "“Give me the API lease and boundary—I'll compose the exact UI I need on my own browser resources, and let AI regenerate it whenever the API evolves.”"
           : "“화면은 내가 필요한 대로 만들 테니 재료만 제공해 줘. API 스펙이 바뀌어도 카탈로그만 주면 AI가 UI를 바로 갱신해 줘.”"}</li>
