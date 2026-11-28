@@ -10,15 +10,18 @@ const CATALOG = {
   },
   endpoints: [
     { method: "GET", path: "/demo/api/catalog", scope: "orders:read", description: "Machine-readable API catalog for AI prompts" },
-    { method: "GET", path: "/demo/api/orders", scope: "orders:read", description: "List sample orders with inventory status" },
-    { method: "POST", path: "/demo/api/orders/:id/note", scope: "orders:note", body: { note: "string" }, description: "Attach an ops note (demo in-memory response)" },
+    { method: "GET", path: "/demo/api/orders", scope: "orders:read", description: "List 6 realistic B2B orders with SLA, stock, amount, and ops notes" },
+    { method: "POST", path: "/demo/api/orders/:id/note", scope: "orders:note", body: { note: "string" }, description: "Attach an ops note to an order" },
   ],
 };
 
 const DEFAULT_ORDERS = [
-  { id: "ORD-1001", customer: "Hanbit Cloud", status: "pending", stock: 14, note: "" },
-  { id: "ORD-1002", customer: "Seoul Infra", status: "delayed", stock: 0, note: "Waiting restock" },
-  { id: "ORD-1003", customer: "K8s Lab", status: "ready", stock: 42, note: "" },
+  { id: "ORD-1001", customer: "Hanbit Cloud", category: "GPU Cluster", amountUsd: 4800, status: "delayed", stock: 0, priority: "high", slaHoursLeft: 2, owner: "Ops-A", note: "Waiting restock from Busan DC" },
+  { id: "ORD-1002", customer: "Seoul Infra", category: "K8s Managed", amountUsd: 2400, status: "pending", stock: 14, priority: "high", slaHoursLeft: 5, owner: "Ops-B", note: "Confirm VLAN range" },
+  { id: "ORD-1003", customer: "K8s Lab", category: "Edge Node", amountUsd: 1250, status: "ready", stock: 42, priority: "medium", slaHoursLeft: 18, owner: "Ops-A", note: "" },
+  { id: "ORD-1004", customer: "Nara Robotics", category: "GPU Cluster", amountUsd: 9600, status: "delayed", stock: 1, priority: "high", slaHoursLeft: 1, owner: "Ops-C", note: "Escalated to vendor" },
+  { id: "ORD-1005", customer: "Mirae Fintech", category: "Security HSM", amountUsd: 6200, status: "ready", stock: 9, priority: "medium", slaHoursLeft: 12, owner: "Ops-B", note: "Compliance signed" },
+  { id: "ORD-1006", customer: "Garam Media", category: "CDN Edge", amountUsd: 890, status: "shipped", stock: 64, priority: "low", slaHoursLeft: 48, owner: "Ops-C", note: "Delivered" },
 ];
 
 function toBase64Url(bytes) {
@@ -114,24 +117,43 @@ function jsonResponse(data, status = 200) {
 }
 
 const SHARED_CSS = `
-  :root { --bg: #f8faf9; --surface: #fff; --ink: #162421; --muted: #4b5f5a; --line: #d4dfda; --accent: #0b6b52; }
+  :root { --bg: #f6f8f7; --surface: #fff; --ink: #162421; --muted: #4b5f5a; --line: #d4dfda; --accent: #0b6b52; --danger: #a12b2b; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 1rem/1.65 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: var(--bg); }
-  header { background: #142c26; color: #fff; border-bottom: 4px solid #228b6b; padding: 1rem 0; }
-  .wrap { width: min(56rem, 100%); margin: 0 auto; padding: 0 1.25rem; }
+  body { margin: 0; font: 1rem/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: #142c26; color: #fff; border-bottom: 4px solid #228b6b; padding: 0.9rem 0; }
+  .wrap { width: min(62rem, 100%); margin: 0 auto; padding: 0 1.2rem; }
   header .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
-  header a { color: #d6ebe2; text-decoration: none; font-weight: 600; margin-left: 1rem; }
-  header a.brand { color: #fff; margin-left: 0; font-size: 1.1rem; }
-  main { padding: 2.25rem 0 3.5rem; }
-  h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.25; margin: 0 0 0.75rem; }
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.25rem 1.4rem; margin: 1.1rem 0; }
-  .btn { display: inline-block; padding: 0.6rem 1.1rem; border-radius: 8px; border: 0; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; font-size: 0.95rem; }
-  .btn.secondary { background: #26483f; }
-  .btn.danger { background: #8f2d2d; }
-  .row { display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin: 0.75rem 0; }
-  pre { background: #10201c; color: #eef5f2; padding: 1rem; border-radius: 8px; overflow-x: auto; font-size: 0.88rem; }
+  header a { color: #d6ebe2; text-decoration: none; font-weight: 600; margin-left: 1rem; font-size: 0.95rem; }
+  header a.brand { color: #fff; margin-left: 0; font-size: 1.15rem; }
+  main { padding: 2rem 0 3.5rem; }
+  h1 { font-size: clamp(1.65rem, 4vw, 2.35rem); line-height: 1.25; margin: 0 0 0.6rem; }
+  h2 { margin: 0 0 0.65rem; font-size: 1.25rem; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem 1.35rem; margin: 1rem 0; }
+  .btn { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid transparent; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; cursor: pointer; font-size: 0.92rem; }
+  .btn.secondary { background: #23423a; }
+  .btn.outline { background: #fff; color: var(--ink); border-color: var(--line); }
+  .btn.outline.active { background: #e5f3ee; border-color: var(--accent); color: var(--accent); }
+  .btn.danger { background: var(--danger); }
+  .row { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; margin: 0.7rem 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.8rem; margin: 0.85rem 0; }
+  .kpi { background: #f8fbf9; border: 1px solid var(--line); border-radius: 10px; padding: 0.9rem 1rem; }
+  .kpi small { color: var(--muted); display: block; font-weight: 600; }
+  .kpi strong { font-size: 1.55rem; line-height: 1.3; }
+  .badge { display: inline-block; padding: 0.12rem 0.5rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+  .b-delayed { background: #fde8e8; color: #9b1c1c; }
+  .b-pending { background: #fef3c7; color: #92400e; }
+  .b-ready { background: #def7ec; color: #03543f; }
+  .b-shipped { background: #e5edff; color: #1e429f; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td { border-bottom: 1px solid var(--line); padding: 0.6rem 0.45rem; text-align: left; }
+  .term { background: #0e1715; color: #c7f2df; border-radius: 10px; padding: 1rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; overflow-x: auto; }
+  .term-row { padding: 0.25rem 0.4rem; border-radius: 4px; white-space: pre; }
+  .term-row.sel { background: #1f4d3f; color: #fff; }
+  pre { background: #10201c; color: #eef5f2; padding: 0.9rem; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; margin: 0.6rem 0 0; }
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   .muted { color: var(--muted); }
+  .bar-bg { background: #e5efea; height: 10px; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+  .bar-fill { height: 100%; background: var(--accent); }
 `;
 
 function renderHome() {
@@ -153,13 +175,16 @@ function renderHome() {
     <h1>Bring Your Own UI (BYO-UI)</h1>
     <p class="muted"><strong>“서버는 권한과 경계만 빌려주고, 화면은 사람과 AI가 그린다.”</strong><br />The server leases permissions and boundaries; the human and AI draw the interface.</p>
     <div class="row">
-      <a class="btn" href="/demo">라이브 데모 열기 (/demo)</a>
-      <a class="btn secondary" href="/blocked">차단 테스트 (/blocked)</a>
-      <a class="btn secondary" href="https://github.com/shaul1991/byo-ui">GitHub Starter</a>
+      <a class="btn" href="/demo">15초 인터랙티브 데모 (/demo)</a>
+      <a class="btn secondary" href="/blocked">403 차단 테스트 (/blocked)</a>
+      <a class="btn outline" href="https://github.com/shaul1991/byo-ui">GitHub Starter</a>
     </div>
     <section class="card">
-      <h2>Page-Scoped, Client-Hosted BYO-UI란?</h2>
-      <p>고정된 SaaS UI나 양산형 웹 빌더 블록에 창의성을 가두지 않습니다. 서비스 제공자는 <strong>허용된 페이지(<code>/demo</code>)와 단기 API 사용권(<code>X-Page-Lease</code> + <code>Path=/demo</code> 쿠키)</strong>만 준비하고, 사용자는 크롬 익스텐션 등 클라이언트 자원으로 필요한 UI를 AI와 함께 자유롭게 구성해 사용합니다.</p>
+      <h2>서비스 제공자 vs 사용자</h2>
+      <ul>
+        <li><strong>서비스 제공자</strong>: “무슨 화면이 필요할지 몰라서, 검증된 API·권한·안전한 페이지(<code>/demo</code>)는 다 준비해 뒀어.”</li>
+        <li><strong>사용자 (+ AI)</strong>: “화면은 내가 필요한 대로 만들 테니, 재료(API 사용권과 경계)만 제공해 줘.”</li>
+      </ul>
     </section>
     <section class="card">
       <h2>3중 경계 구조</h2>
@@ -189,32 +214,205 @@ function renderDemo(lease, userId) {
     <nav><a href="/demo">Live Demo (/demo)</a><a href="/blocked">Blocked Test (/blocked)</a><a href="https://github.com/shaul1991/byo-ui">GitHub</a></nav>
   </div></header>
   <main class="wrap">
-    <h1>BYO-UI Live Demo (<code>/demo</code>)</h1>
-    <p class="muted">이 페이지는 <code>/demo</code> 전용 단기 토큰(<code>X-Page-Lease</code>)과 <code>Path=/demo</code> 쿠키를 발급받았습니다. 크롬 익스텐션(<code>extension/</code>)을 로드하면 아래 <code>#byo-ui-root</code>에 커스텀 UI가 즉시 마운트됩니다.</p>
-    <section class="card">
-      <h2>1. 브라우저에서 바로 테스트</h2>
-      <div class="row">
-        <button class="btn" id="btn-orders" type="button">GET /demo/api/orders (200 OK)</button>
-        <button class="btn secondary" id="btn-catalog" type="button">GET /demo/api/catalog</button>
-        <a class="btn danger" href="/blocked">/blocked에서 차단 확인 →</a>
-      </div>
-      <pre id="quick-out">버튼을 눌러 /demo 전용 API 응답을 확인하세요.</pre>
-    </section>
+    <h1>같은 API, 전혀 다른 3가지 UI (<code>/demo</code>)</h1>
+    <p class="muted">백엔드 API(<code>GET /demo/api/orders</code>)는 단 한 줄도 바뀌지 않습니다. 아래 버튼으로 UI만 갈아끼워 보고, <code>/blocked</code>에서는 같은 API가 <code>403</code>으로 차단되는 경계까지 직접 확인해 보세요.</p>
+
+    <div class="row">
+      <button class="btn outline active" data-mode="ops" type="button">1. 운영팀 트리아지 보드</button>
+      <button class="btn outline" data-mode="exec" type="button">2. PM/임원 KPI 대시보드</button>
+      <button class="btn outline" data-mode="dev" type="button">3. 개발자 터미널 (j/k)</button>
+      <button class="btn secondary" id="btn-copy-prompt" type="button">AI 프롬프트 복사</button>
+      <a class="btn danger" href="/blocked">/blocked 403 확인 →</a>
+    </div>
+    <p id="demo-status" class="muted" style="font-size:0.88rem;margin:0.25rem 0 0.75rem;">Loading /demo/api/orders with X-Page-Lease...</p>
+
     <section id="byo-ui-root" class="card" data-lease="${lease}" data-user="${userId}">
-      <h2>2. BYO-UI 마운트 캔버스 (<code>#byo-ui-root</code>)</h2>
-      <p class="muted">Chrome에서 <code>chrome://extensions</code> → 개발자 모드 → <code>shaul1991/byo-ui</code>의 <code>extension/</code> 폴더를 로드한 뒤 새로고침하면, 이 영역이 Shadow DOM 기반 커스텀 업무 UI로 교체됩니다.</p>
+      <div id="stage">불러오는 중...</div>
+    </section>
+
+    <section class="card">
+      <h2>내 크롬 익스텐션으로 4번째 UI 직접 얹기</h2>
+      <p class="muted"><strong>[AI 프롬프트 복사]</strong>를 눌러 ChatGPT·Claude·Gemini에 붙여넣으면, 이 페이지의 <code>#byo-ui-root</code>에 붙는 나만의 Manifest V3 크롬 익스텐션 코드를 바로 생성해 줍니다. <a href="https://github.com/shaul1991/byo-ui">GitHub 스타터 보기</a></p>
+      <details>
+        <summary style="cursor:pointer;font-weight:600;">원본 API 응답 JSON 보기 (<code>GET /demo/api/orders</code>)</summary>
+        <pre id="raw-json">Loading...</pre>
+      </details>
     </section>
   </main>
+
   <script>
     const root = document.getElementById("byo-ui-root");
-    const out = document.getElementById("quick-out");
-    async function callDemo(path) {
-      out.textContent = "Requesting " + path + "...";
-      const res = await fetch(path, { headers: { "X-Page-Lease": root.dataset.lease } });
-      out.textContent = "HTTP " + res.status + "\\n" + await res.text();
+    const stage = document.getElementById("stage");
+    const statusEl = document.getElementById("demo-status");
+    const rawEl = document.getElementById("raw-json");
+    const lease = root.dataset.lease;
+
+    let orders = [];
+    let mode = "ops";
+    let opsFilter = "all";
+    let selIndex = 0;
+
+    async function callApi(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: { "Content-Type": "application/json", "X-Page-Lease": lease, ...(opts.headers || {}) },
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || ("HTTP " + res.status));
+      return { status: res.status, data };
     }
-    document.getElementById("btn-orders").onclick = () => callDemo("/demo/api/orders");
-    document.getElementById("btn-catalog").onclick = () => callDemo("/demo/api/catalog");
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    function renderOps() {
+      const list = orders.filter((o) => opsFilter === "all" || o.status === opsFilter);
+      const urgent = orders.filter((o) => o.status === "delayed" || o.slaHoursLeft <= 4).length;
+      stage.innerHTML = \`
+        <div class="row" style="justify-content:space-between;">
+          <div><strong>운영팀 트리아지 보드</strong> <span class="badge b-delayed">긴급 SLA \${urgent}건</span></div>
+          <div class="row" style="margin:0;">
+            \${["all","delayed","pending","ready","shipped"].map((f) =>
+              \`<button type="button" class="btn outline \${opsFilter===f?"active":""}" data-filter="\${f}">\${f}</button>\`
+            ).join("")}
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>주문</th><th>고객사</th><th>상태</th><th>SLA</th><th>재고</th><th>메모</th><th>액션</th></tr></thead>
+          <tbody>
+            \${list.map((o) => \`
+              <tr>
+                <td><code>\${esc(o.id)}</code></td>
+                <td><strong>\${esc(o.customer)}</strong><br/><span class="muted" style="font-size:0.82rem;">\${esc(o.category)}</span></td>
+                <td><span class="badge b-\${esc(o.status)}">\${esc(o.status)}</span></td>
+                <td>\${o.slaHoursLeft <= 4 ? "<strong style='color:#9b1c1c'>" + o.slaHoursLeft + "h</strong>" : o.slaHoursLeft + "h"}</td>
+                <td>\${o.stock === 0 ? "<strong style='color:#9b1c1c'>0 (품절)</strong>" : o.stock}</td>
+                <td>\${esc(o.note || "-")}</td>
+                <td><button type="button" class="btn outline" data-note="\${esc(o.id)}">메모</button></td>
+              </tr>\`).join("")}
+          </tbody>
+        </table>
+      \`;
+      stage.querySelectorAll("[data-filter]").forEach((b) => {
+        b.onclick = () => { opsFilter = b.dataset.filter; render(); };
+      });
+      stage.querySelectorAll("[data-note]").forEach((b) => {
+        b.onclick = async () => {
+          const id = b.dataset.note;
+          const cur = orders.find((x) => x.id === id);
+          const note = prompt(id + " 운영 메모 입력:", cur?.note || "");
+          if (note === null) return;
+          try {
+            const { data } = await callApi("/demo/api/orders/" + encodeURIComponent(id) + "/note", {
+              method: "POST",
+              body: JSON.stringify({ note }),
+            });
+            orders = orders.map((x) => (x.id === id ? data.order : x));
+            statusEl.textContent = "POST /demo/api/orders/" + id + "/note → 200 OK (메모 반영됨)";
+            render();
+          } catch (err) {
+            statusEl.textContent = "오류: " + err.message;
+          }
+        };
+      });
+    }
+
+    function renderExec() {
+      const totalRev = orders.reduce((s, o) => s + o.amountUsd, 0);
+      const delayed = orders.filter((o) => o.status === "delayed");
+      const delayedRev = delayed.reduce((s, o) => s + o.amountUsd, 0);
+      const lowStock = orders.filter((o) => o.stock <= 2).length;
+      const statuses = ["delayed","pending","ready","shipped"];
+      stage.innerHTML = \`
+        <h2>PM / 임원 KPI 대시보드</h2>
+        <div class="grid">
+          <div class="kpi"><small>파이프라인 총액</small><strong>$\${totalRev.toLocaleString()}</strong></div>
+          <div class="kpi"><small>지연 위험 금액</small><strong style="color:#9b1c1c">$\${delayedRev.toLocaleString()}</strong></div>
+          <div class="kpi"><small>지연 주문</small><strong>\${delayed.length} / \${orders.length}건</strong></div>
+          <div class="kpi"><small>재고 임계(≤2)</small><strong>\${lowStock}건</strong></div>
+        </div>
+        <div style="margin-top:1rem;">
+          \${statuses.map((st) => {
+            const cnt = orders.filter((o) => o.status === st).length;
+            const pct = orders.length ? Math.round((cnt / orders.length) * 100) : 0;
+            return \`<div style="margin:0.5rem 0;">
+              <div style="display:flex;justify-content:space-between;font-size:0.9rem;"><span>\${st}</span><span>\${cnt}건 (\${pct}%)</span></div>
+              <div class="bar-bg"><div class="bar-fill" style="width:\${pct}%;\${st==="delayed"?"background:#a12b2b":""}"></div></div>
+            </div>\`;
+          }).join("")}
+        </div>
+      \`;
+    }
+
+    function renderDev() {
+      const sel = orders[selIndex] || orders[0];
+      stage.innerHTML = \`
+        <div class="term">
+          <div style="color:#7be0be;margin-bottom:0.5rem;">$ byo-ui watch /demo/api/orders  # keys: [j/k] move  [r] reload</div>
+          \${orders.map((o, i) => \`
+            <div class="term-row \${i===selIndex?"sel":""}" data-idx="\${i}">\${i===selIndex?">":" "} \${o.id}  \${o.status.padEnd(8)}  SLA:\${String(o.slaHoursLeft).padStart(2)}h  STK:\${String(o.stock).padStart(2)}  $\${String(o.amountUsd).padStart(5)}  \${o.customer}</div>
+          \`).join("")}
+          <div style="margin-top:0.75rem;border-top:1px solid #26483f;padding-top:0.6rem;color:#9fd3c0;">
+            Selected: \${sel ? esc(JSON.stringify(sel)) : "none"}
+          </div>
+        </div>
+      \`;
+      stage.querySelectorAll("[data-idx]").forEach((row) => {
+        row.onclick = () => { selIndex = Number(row.dataset.idx); renderDev(); };
+      });
+    }
+
+    function render() {
+      rawEl.textContent = JSON.stringify({ orders }, null, 2);
+      if (mode === "ops") renderOps();
+      else if (mode === "exec") renderExec();
+      else renderDev();
+    }
+
+    document.querySelectorAll("[data-mode]").forEach((btn) => {
+      btn.onclick = () => {
+        mode = btn.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+        render();
+      };
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (mode !== "dev" || !orders.length) return;
+      if (e.key === "j") { selIndex = (selIndex + 1) % orders.length; renderDev(); }
+      else if (e.key === "k") { selIndex = (selIndex - 1 + orders.length) % orders.length; renderDev(); }
+      else if (e.key === "r") { load(); }
+    });
+
+    document.getElementById("btn-copy-prompt").onclick = async () => {
+      const promptText = [
+        "https://byo-ui.io/demo 페이지의 #byo-ui-root 에 마운트되는 Manifest V3 Chrome Extension (content.js)을 만들어줘.",
+        "- 인증 토큰은 document.getElementById('byo-ui-root').dataset.lease 에서 읽어 'X-Page-Lease' 헤더로 전송",
+        "- GET /demo/api/orders 응답 구조: { ok: true, orders: [{ id, customer, category, amountUsd, status, stock, priority, slaHoursLeft, owner, note }] }",
+        "- POST /demo/api/orders/:id/note 바디: { note: string }",
+        "- Shadow DOM으로 스타일을 격리하고, 내가 원하는 독창적인 UI(예: SLA 4시간 이하 주문만 강조하는 카드 보드)로 구성해줘."
+      ].join("\\n");
+      try {
+        await navigator.clipboard.writeText(promptText);
+        statusEl.textContent = "AI 프롬프트가 클립보드에 복사되었습니다! ChatGPT/Claude/Gemini에 붙여넣어 보세요.";
+      } catch {
+        prompt("아래 프롬프트를 복사하세요:", promptText);
+      }
+    };
+
+    async function load() {
+      try {
+        const { status, data } = await callApi("/demo/api/orders");
+        orders = data.orders;
+        statusEl.textContent = "GET /demo/api/orders → HTTP " + status + " (Page-Scoped Lease 인증 통과 · " + orders.length + "건 로드)";
+        render();
+      } catch (err) {
+        statusEl.textContent = "API 차단됨: " + err.message;
+        stage.textContent = err.message;
+      }
+    }
+    load();
   </script>
 </body>
 </html>`;
@@ -238,8 +436,11 @@ function renderBlocked() {
     <h1>Blocked Page (<code>/blocked</code>)</h1>
     <p class="muted">같은 도메인(<code>byo-ui.io</code>)이지만 <code>/demo</code>가 아니므로 <code>Path=/demo</code> 쿠키도, <code>X-Page-Lease</code> 토큰도 없습니다.</p>
     <section class="card">
-      <button class="btn danger" id="btn-try" type="button">Try GET /demo/api/orders (Expect 403)</button>
-      <pre id="out">버튼을 눌러 /demo 외부에서의 차단 결과를 확인하세요.</pre>
+      <div class="row">
+        <button class="btn danger" id="btn-try" type="button">Try GET /demo/api/orders (Expect 403)</button>
+        <a class="btn outline" href="/demo">← /demo로 돌아가기</a>
+      </div>
+      <pre id="out">버튼을 눌러 /demo 외부에서의 403 차단 결과를 확인하세요.</pre>
     </section>
   </main>
   <script>
@@ -259,18 +460,19 @@ export default {
     const secret = env.BYO_UI_SECRET || "byo-ui-public-demo-secret-v1";
     const userId = "demo-user@byo-ui.io";
     const isHttps = url.protocol === "https:";
+    const isRead = request.method === "GET" || request.method === "HEAD";
 
-    if (request.method === "GET" && url.pathname === "/") {
-      return new Response(renderHome(), {
+    if (isRead && url.pathname === "/") {
+      return new Response(request.method === "HEAD" ? null : renderHome(), {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", "Referrer-Policy": "same-origin" },
       });
     }
 
-    if (request.method === "GET" && (url.pathname === "/demo" || url.pathname === "/demo/")) {
+    if (isRead && (url.pathname === "/demo" || url.pathname === "/demo/")) {
       const lease = await issueDemoLease({ userId, secret, ttlSec: 300 });
       const cookie = `byo_demo_lease=1; Path=/demo; HttpOnly; ${isHttps ? "Secure; " : ""}SameSite=Strict; Max-Age=300`;
-      return new Response(renderDemo(lease, userId), {
+      return new Response(request.method === "HEAD" ? null : renderDemo(lease, userId), {
         status: 200,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
@@ -280,8 +482,8 @@ export default {
       });
     }
 
-    if (request.method === "GET" && (url.pathname === "/blocked" || url.pathname === "/blocked/")) {
-      return new Response(renderBlocked(), {
+    if (isRead && (url.pathname === "/blocked" || url.pathname === "/blocked/")) {
+      return new Response(request.method === "HEAD" ? null : renderBlocked(), {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", "Referrer-Policy": "same-origin" },
       });
