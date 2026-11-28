@@ -303,6 +303,7 @@ function renderDemo(lease, userId) {
     }
 
     function buildSandboxDoc(userHtml) {
+      const csp = "<meta http-equiv='Content-Security-Policy' content=\\"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'\\">";
       const bridgeScript = \`<script>
         window.byoApi = function(action, params) {
           return new Promise((resolve, reject) => {
@@ -318,7 +319,7 @@ function renderDemo(lease, userId) {
           });
         };
       <\\/script>\`;
-      return "<!doctype html><html><head><meta charset='utf-8'>" + bridgeScript + "</head><body>" + userHtml + "</body></html>";
+      return "<!doctype html><html><head><meta charset='utf-8'>" + csp + bridgeScript + "</head><body>" + userHtml + "</body></html>";
     }
 
     window.addEventListener("message", async (ev) => {
@@ -336,6 +337,8 @@ function renderDemo(lease, userId) {
           const { data } = await callApi("/demo/api/catalog");
           result = data;
         } else if (action === "orders.note" && params?.id) {
+          const ok = confirm("[BYO-UI 쓰기 승인] Sandbox UI가 " + params.id + " 주문에 메모를 저장하려 합니다. 허용할까요?");
+          if (!ok) throw new Error("사용자가 쓰기 요청을 거부했습니다.");
           const { data } = await callApi("/demo/api/orders/" + encodeURIComponent(params.id) + "/note", {
             method: "POST",
             body: JSON.stringify({ note: String(params.note ?? "") }),
