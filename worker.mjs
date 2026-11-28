@@ -156,50 +156,87 @@ const SHARED_CSS = `
   .bar-fill { height: 100%; background: var(--accent); }
 `;
 
-function renderHome() {
+function renderHome(lang = "ko") {
+  const en = lang === "en";
   return `<!doctype html>
-<html lang="ko">
+<html lang="${en ? "en" : "ko"}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BYO-UI — Bring Your Own UI (Page-Scoped Capability Lease)</title>
-  <meta name="description" content="서버는 검증된 API 사용권과 허용 페이지(/demo) 경계만 대여하고, 화면은 사람과 AI가 클라이언트 자원으로 자유롭게 그리는 Page-Scoped BYO-UI 레퍼런스입니다." />
+  <meta name="description" content="${en
+    ? "The server leases permissions and page boundaries; the human and AI draw the interface. Explore the Page-Scoped, Client-Hosted BYO-UI live demo."
+    : "서버는 검증된 API 사용권과 허용 페이지(/demo) 경계만 대여하고, 화면은 사람과 AI가 클라이언트 자원으로 자유롭게 그리는 Page-Scoped BYO-UI 레퍼런스입니다."}" />
   <style>${SHARED_CSS}</style>
 </head>
 <body>
   <header><div class="wrap">
-    <a class="brand" href="/">byo-ui.io</a>
-    <nav><a href="/demo">Live Demo (/demo)</a><a href="/blocked">Blocked Test (/blocked)</a><a href="https://github.com/shaul1991/byo-ui">GitHub</a></nav>
+    <a class="brand" href="/${en ? "?lang=en" : ""}">byo-ui.io</a>
+    <nav>
+      <a href="/demo">Live Demo (/demo)</a>
+      <a href="/blocked">Blocked (/blocked)</a>
+      <a href="https://github.com/shaul1991/byo-ui">GitHub</a>
+      <a href="/${en ? "" : "?lang=en"}">${en ? "한국어" : "English"}</a>
+    </nav>
   </div></header>
   <main class="wrap">
     <h1>Bring Your Own UI (BYO-UI)</h1>
-    <p class="muted"><strong>“서버는 권한과 경계만 빌려주고, 화면은 사람과 AI가 그린다.”</strong><br />The server leases permissions and boundaries; the human and AI draw the interface.</p>
+    <p class="muted"><strong>${en
+      ? "“The server leases permissions and boundaries; the human and AI draw the interface.”"
+      : "“서버는 권한과 경계만 빌려주고, 화면은 사람과 AI가 그린다.”"}</strong><br />
+      ${en
+        ? "Unlike traditional Headless APIs—where users must host frontend servers and OAuth apps—BYO-UI puts authentication, hosting, and security boundaries on an authorized canvas page, so users only bring the UI."
+        : "기존 Headless API는 프론트 서버·호스팅·OAuth를 사용자가 직접 띄워야 하지만, BYO-UI는 인증·호스팅·보안 경계를 공급자 페이지가 떠안고 사용자는 UI만 얹습니다."}</p>
     <div class="row">
-      <a class="btn" href="/demo">15초 인터랙티브 데모 (/demo)</a>
-      <a class="btn secondary" href="/blocked">403 차단 테스트 (/blocked)</a>
-      <a class="btn outline" href="https://github.com/shaul1991/byo-ui">GitHub Starter</a>
+      <a class="btn" href="/demo">${en ? "15s Interactive Demo (/demo)" : "15초 인터랙티브 데모 (/demo)"}</a>
+      <a class="btn secondary" href="/blocked">${en ? "403 Boundary Test (/blocked)" : "403 차단 테스트 (/blocked)"}</a>
+      <a class="btn outline" href="https://github.com/shaul1991/byo-ui">GitHub</a>
     </div>
+
     <section class="card">
-      <h2>내 전용 BYO-UI 페이지 열기 (<code>byo-ui.io/{user-name}</code>)</h2>
-      <p class="muted">원하는 사용자 이름을 입력하면 해당 경로 전용 쿠키(<code>Path=/{user-name}</code>)와 <code>X-Page-Lease</code>가 발급되는 개인 캔버스가 열립니다.</p>
+      <h2>${en ? "Open Your Personal Canvas" : "내 전용 BYO-UI 페이지 열기"} (<code>byo-ui.io/{user-name}</code>)</h2>
+      <p class="muted">${en
+        ? "Enter any handle to open a personal canvas protected by a path-scoped cookie (Path=/{user-name}) and X-Page-Lease token."
+        : "원하는 사용자 이름을 입력하면 해당 경로 전용 쿠키(Path=/{user-name})와 X-Page-Lease가 발급되는 개인 캔버스가 열립니다."}</p>
       <form class="row" onsubmit="event.preventDefault(); const u=document.getElementById('uname').value.trim().toLowerCase(); if(/^[a-z0-9][a-z0-9_-]{1,31}$/.test(u)) location.href='/'+u;">
-        <input id="uname" placeholder="예: shaul" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{1,31}" required style="padding:0.55rem 0.75rem;border:1px solid var(--line);border-radius:8px;font-size:0.95rem;" />
-        <button class="btn" type="submit">내 페이지 열기 →</button>
+        <input id="uname" placeholder="${en ? "e.g. shaul" : "예: shaul"}" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]{1,31}" required style="padding:0.55rem 0.75rem;border:1px solid var(--line);border-radius:8px;font-size:0.95rem;" />
+        <button class="btn" type="submit">${en ? "Open Canvas →" : "내 페이지 열기 →"}</button>
       </form>
     </section>
+
     <section class="card">
-      <h2>서비스 제공자 vs 사용자</h2>
+      <h2>${en ? "Provider vs. Client Mindset" : "서비스 제공자 vs 사용자"}</h2>
       <ul>
-        <li><strong>서비스 제공자</strong>: “무슨 화면이 필요할지 몰라서, 검증된 API·권한·안전한 페이지(<code>/demo</code>)는 다 준비해 뒀어.”</li>
-        <li><strong>사용자 (+ AI)</strong>: “화면은 내가 필요한 대로 만들 테니, 재료(API 사용권과 경계)만 제공해 줘.”</li>
+        <li><strong>${en ? "Provider" : "서비스 제공자"}</strong>: ${en
+          ? "“I don't know every screen you'll need, so I prepared versioned APIs (/v1/), a machine-readable catalog, permissions, and an authorized page.”"
+          : "“무슨 화면이 필요할지 몰라서, 버전 고정 API(/v1/)·카탈로그·권한·안전한 허용 페이지는 다 준비해 뒀어.”"}</li>
+        <li><strong>${en ? "User (+ AI)" : "사용자 (+ AI)"}</strong>: ${en
+          ? "“Give me the API lease and boundary—I'll compose the exact UI I need on my own browser resources, and let AI regenerate it whenever the API evolves.”"
+          : "“화면은 내가 필요한 대로 만들 테니 재료만 제공해 줘. API 스펙이 바뀌어도 카탈로그만 주면 AI가 UI를 바로 갱신해 줘.”"}</li>
       </ul>
     </section>
+
     <section class="card">
-      <h2>3중 경계 구조</h2>
+      <h2>${en ? "When to Use vs. When NOT to Use BYO-UI" : "적합한 서비스 vs 부적합한 서비스"}</h2>
       <ul>
-        <li><strong>Page-Scoped Token</strong>: <code>/demo</code> 진입 시에만 HMAC-SHA256 단기 토큰 발급</li>
-        <li><strong>Path-Scoped Cookie</strong>: <code>Path=/demo; HttpOnly; Secure; SameSite=Strict</code></li>
-        <li><strong>Fetch Metadata &amp; Referer</strong>: <code>Sec-Fetch-Site: same-origin</code> + <code>/demo</code> 출처 검증</li>
+        <li><strong>${en ? "Great Fit (Server-settled value)" : "적합 (서버 기준 과금·검증)"}</strong>: ${en
+          ? "Seat/usage-billed B2B SaaS, internal backoffice & ERP tools, developer/analytics workspaces, and transaction-settled workflows."
+          : "구독(Seat)·API 사용량 과금 B2B SaaS, 사내 백오피스·ERP, 파워유저 분석 툴, 실제 주문·결제 트랜잭션 중심 서비스"}</li>
+        <li><strong>${en ? "Poor Fit (Frontend-dependent revenue)" : "부적합 (프론트 의존 수익·추적)"}</strong>: ${en
+          ? "Ad-impression or dwell-time B2C apps, click-based reward/affiliate tracking, or services where vendor-controlled client rendering is the billing proof."
+          : "광고 노출·체류시간 기반 B2C, 프론트 클릭·조회 기반 리워드/어필리에이트 추적처럼 공급자 화면 렌더링 자체가 정산 근거인 서비스"}</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>${en ? "Security Boundary & Honest Scope" : "3중 보안 경계와 정직한 한계"}</h2>
+      <ul>
+        <li><strong>Page-Scoped Token</strong>: ${en ? "Short-lived HMAC-SHA256 X-Page-Lease minted only on the allowed page." : "허용 페이지 진입 시에만 HMAC-SHA256 단기 토큰 발급"}</li>
+        <li><strong>Path-Scoped Cookie &amp; Fetch Metadata</strong>: <code>Path=/demo; HttpOnly; Secure; SameSite=Strict</code> + <code>Sec-Fetch-Site: same-origin</code></li>
+        <li><strong>Sandbox Egress Lock</strong>: ${en ? "Isolated iframe sandbox + CSP (connect-src 'none') + write-action confirmation." : "격리 iframe sandbox + 외부 반출 차단 CSP(connect-src 'none') + 쓰기 승인 모달"}</li>
+        <li><strong>${en ? "Honest Limit" : "정직한 한계"}</strong>: ${en
+          ? "Browser guards stop cross-site/cross-route XSS and stray scripts; abuse by an already-authenticated user is enforced server-side via scopes, rate limits, and audit logs."
+          : "브라우저 3중 경계는 타 사이트·타 페이지 XSS와 오작동 스크립트 차단용이며, 로그인한 본인의 오남용은 서버의 스코프·Rate Limit·감사 로그로 최종 통제합니다."}</li>
       </ul>
     </section>
   </main>
@@ -603,6 +640,7 @@ function renderBlocked() {
         <a class="btn outline" href="/demo">← /demo로 돌아가기</a>
       </div>
       <pre id="out">버튼을 눌러 /demo 외부에서의 403 차단 결과를 확인하세요.</pre>
+      <p class="muted" style="font-size:0.86rem;margin-top:0.85rem;">참고: 이 3중 경계는 타 사이트·타 페이지 XSS와 오작동 스크립트를 차단하기 위한 브라우저 방어선이며, 인증된 본인 토큰의 오남용은 서버의 스코프·Rate Limit·감사 로그로 최종 통제합니다.</p>
     </section>
   </main>
   <script>
@@ -625,7 +663,8 @@ export default {
     const isRead = request.method === "GET" || request.method === "HEAD";
 
     if (isRead && url.pathname === "/") {
-      return new Response(request.method === "HEAD" ? null : renderHome(), {
+      const lang = url.searchParams.get("lang") === "en" ? "en" : "ko";
+      return new Response(request.method === "HEAD" ? null : renderHome(lang), {
         status: 200,
         headers: { "Content-Type": "text/html; charset=utf-8", "Referrer-Policy": "same-origin" },
       });

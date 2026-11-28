@@ -57,3 +57,26 @@ sequenceDiagram
 | **Headless API** | Customer dev team | Customer runs servers | High | API keys / OAuth |
 | **Declarative JSON UI** | Pre-defined blocks | Vendor | Constrained by blocks | No arbitrary JS |
 | **Page-Scoped BYO-UI** | **User + AI (unconstrained)** | **Zero separate hosting** | **100% (HTML/CSS/JS)** | **Page Lease + Sandbox + CSP** |
+
+---
+
+## 5. When to Use vs. When NOT to Use BYO-UI
+
+### Good Fit (Server-Settled Value)
+- **Subscription (Seat) or Usage-Billed B2B SaaS**: Revenue is tied to seats or API calls, not vendor-rendered screen views.
+- **Internal Backoffice & Operations Tools**: Productivity, permissions, and server audit trails matter—not ads or click tracking.
+- **Transaction-Settled Platforms**: Billing and verification happen on server-side actions (orders, approvals, settlements).
+
+### Poor Fit (Frontend-Dependent Revenue or Verification)
+- **Ad-Impression & Dwell-Time B2C Apps**: Allowing custom UIs makes ad skipping trivial.
+- **Frontend Click/View Reward & Affiliate Tracking**: Where proving a human saw a vendor-controlled screen is the settlement contract.
+- **Client-Side Anti-Abuse Fingerprinting**: Where hiding or controlling client UI flow is required to prevent automation abuse.
+
+---
+
+## 6. Handling API Schema Evolution
+
+Because user-authored UIs live outside the vendor's release cycle:
+1. **Versioned Contracts**: Keep endpoints versioned (`/v1/...`) with additive-only changes within a major version.
+2. **Machine-Readable Catalog**: Expose `/api/catalog` (or OpenAPI JSON) on the authorized page so AI assistants can inspect exact schemas.
+3. **AI-Assisted Migration**: When a new major version ships (`/v2/`), users can feed the catalog diff to an AI assistant to update their personal UI in seconds.
