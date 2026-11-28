@@ -1,0 +1,14 @@
+{
+  "name": "byo-ui",
+  "version": "0.1.0",
+  "description": "Page-Scoped, Client-Hosted BYO-UI reference server and Manifest V3 Chrome Extension starter",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
