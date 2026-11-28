@@ -6,7 +6,7 @@
 
 > **The server leases permissions and boundaries; the human and AI draw the interface.**
 
-**Live Demo:** [https://byo-ui.io/demo](https://byo-ui.io/demo) · **Blocked Boundary Test:** [https://byo-ui.io/blocked](https://byo-ui.io/blocked)
+**Live Demo:** [https://byo-ui.io/demo](https://byo-ui.io/demo) · **Personal Canvas:** `https://byo-ui.io/{user-name}` · **Blocked Test:** [https://byo-ui.io/blocked](https://byo-ui.io/blocked)
 
 ---
 

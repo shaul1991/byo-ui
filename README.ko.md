@@ -6,7 +6,7 @@
 
 > **“서버는 권한과 경계만 빌려주고, 화면은 사람과 AI가 그린다.”**
 
-**라이브 데모:** [https://byo-ui.io/demo](https://byo-ui.io/demo) · **403 차단 테스트:** [https://byo-ui.io/blocked](https://byo-ui.io/blocked)
+**라이브 데모:** [https://byo-ui.io/demo](https://byo-ui.io/demo) · **개인 캔버스:** `https://byo-ui.io/{user-name}` · **403 차단 테스트:** [https://byo-ui.io/blocked](https://byo-ui.io/blocked)
 
 ---
 

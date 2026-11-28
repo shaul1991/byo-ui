@@ -6,7 +6,7 @@
 
 > **「サーバーは権限と境界だけを貸し出し、画面は人とAIが自由に描く。」**
 
-**ライブデモ:** [https://byo-ui.io/demo](https://byo-ui.io/demo) · **403 ブロック検証:** [https://byo-ui.io/blocked](https://byo-ui.io/blocked)
+**ライブデモ:** [https://byo-ui.io/demo](https://byo-ui.io/demo) · **個人キャンバス:** `https://byo-ui.io/{user-name}` · **403 ブロック検証:** [https://byo-ui.io/blocked](https://byo-ui.io/blocked)
 
 ---
 

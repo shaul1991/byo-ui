@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
 import { once } from "node:events";
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import { createByoUiServer } from "../server/index.mjs";
 import { issuePageLease } from "../server/lease.mjs";
 import worker from "../worker.mjs";
