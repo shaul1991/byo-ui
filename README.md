@@ -10,7 +10,9 @@
 
 ---
 
-## 30초 빠른 시작 (의존성 없음 · Node.js 18+)
+## 라이브 데모 (`byo-ui.io`) & 30초 로컬 실행
+
+- **라이브 데모**: `https://byo-ui.io/demo` (차단 테스트: `https://byo-ui.io/blocked`)
 
 ```sh
 git clone https://github.com/shaul1991/byo-ui.git
@@ -19,10 +21,10 @@ npm test
 npm start
 ```
 
-1. 브라우저에서 `http://localhost:3100/my-page` 열기
+1. 브라우저에서 `https://byo-ui.io/demo` 또는 `http://localhost:3100/demo` 열기
 2. `chrome://extensions` → **개발자 모드** 켜기 → **압축해제된 확장 프로그램을 로드합니다** → `extension/` 폴더 선택
-3. `/my-page` 새로고침 → `#byo-ui-root`에 개인화 UI가 마운트되고 `/my-page/api/orders`를 정상 호출
-4. `http://localhost:3100/other-page`에서 같은 API 호출 시 **`403 Forbidden` 차단** 확인
+3. `/demo` 새로고침 → `#byo-ui-root`에 개인화 UI가 마운트되고 `/demo/api/orders`를 정상 호출
+4. `/blocked`에서 같은 API 호출 시 **`403 Forbidden` 차단** 확인
 
 ---
 

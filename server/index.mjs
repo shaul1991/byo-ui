@@ -4,15 +4,15 @@ import { issuePageLease, verifyPageLease } from "./lease.mjs";
 
 const CATALOG = {
   name: "BYO-UI Demo Corporate API",
-  allowedPage: "/my-page",
+  allowedPage: "/demo",
   auth: {
     header: "X-Page-Lease",
-    note: "Read from document.getElementById('byo-ui-root').dataset.lease on /my-page",
+    note: "Read from document.getElementById('byo-ui-root').dataset.lease on /demo",
   },
   endpoints: [
-    { method: "GET", path: "/my-page/api/catalog", scope: "orders:read", description: "Machine-readable API catalog" },
-    { method: "GET", path: "/my-page/api/orders", scope: "orders:read", description: "List sample orders with stock status" },
-    { method: "POST", path: "/my-page/api/orders/:id/note", scope: "orders:note", body: { note: "string" }, description: "Attach an internal ops note" },
+    { method: "GET", path: "/demo/api/catalog", scope: "orders:read", description: "Machine-readable API catalog" },
+    { method: "GET", path: "/demo/api/orders", scope: "orders:read", description: "List sample orders with stock status" },
+    { method: "POST", path: "/demo/api/orders/:id/note", scope: "orders:note", body: { note: "string" }, description: "Attach an internal ops note" },
   ],
 };
 
@@ -78,25 +78,25 @@ export function createByoUiServer({
     const url = new URL(req.url || "/", origin);
 
     if (req.method === "GET" && url.pathname === "/") {
-      res.writeHead(302, { Location: "/my-page" });
+      res.writeHead(302, { Location: "/demo" });
       res.end();
       return;
     }
 
-    if (req.method === "GET" && url.pathname === "/my-page") {
-      const lease = issuePageLease({ userId, allowedPath: "/my-page", secret, ttlSec });
+    if (req.method === "GET" && url.pathname === "/demo") {
+      const lease = issuePageLease({ userId, allowedPath: "/demo", secret, ttlSec });
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
         "Referrer-Policy": "same-origin",
         "X-Content-Type-Options": "nosniff",
-        "Set-Cookie": `byo_page_lease=${sessionId}; Path=/my-page; HttpOnly; SameSite=Strict; Max-Age=${ttlSec}`,
+        "Set-Cookie": `byo_page_lease=${sessionId}; Path=/demo; HttpOnly; SameSite=Strict; Max-Age=${ttlSec}`,
       });
       res.end(`<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BYO-UI Blank Canvas (/my-page)</title>
+  <title>BYO-UI Blank Canvas (/demo)</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #162421; background: #f8faf9; }
     .box { background: #fff; border: 1px solid #d4dfda; border-radius: 10px; padding: 1.25rem; margin-top: 1rem; }
@@ -104,9 +104,9 @@ export function createByoUiServer({
   </style>
 </head>
 <body>
-  <h1>BYO-UI Blank Canvas (<code>/my-page</code>)</h1>
+  <h1>BYO-UI Blank Canvas (<code>/demo</code>)</h1>
   <p>This page holds a short-lived page-scoped API lease. Load the Chrome Extension in <code>extension/</code> to mount your own UI into <code>#byo-ui-root</code>.</p>
-  <p><a href="/other-page">Test blocked page (/other-page)</a></p>
+  <p><a href="/blocked">Test blocked page (/blocked)</a></p>
   <main id="byo-ui-root" class="box" data-lease="${lease}" data-user="${userId}">
     <p>Waiting for your BYO-UI Chrome Extension... (Open <code>chrome://extensions</code> → Load unpacked → select <code>extension/</code>)</p>
   </main>
@@ -115,22 +115,22 @@ export function createByoUiServer({
       return;
     }
 
-    if (req.method === "GET" && url.pathname === "/other-page") {
+    if (req.method === "GET" && url.pathname === "/blocked") {
       res.writeHead(200, {
         "Content-Type": "text/html; charset=utf-8",
         "Referrer-Policy": "same-origin",
       });
       res.end(`<!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8" /><title>Other Page (/other-page)</title></head>
+<head><meta charset="utf-8" /><title>Blocked Page (/blocked)</title></head>
 <body>
-  <h1>Other Page (<code>/other-page</code>)</h1>
-  <p>This page has NO <code>/my-page</code> lease token and NO <code>Path=/my-page</code> cookie. Calling <code>/my-page/api/orders</code> from here returns <code>403 Forbidden</code>.</p>
-  <button id="try-call">Try calling /my-page/api/orders</button>
+  <h1>Blocked Page (<code>/blocked</code>)</h1>
+  <p>This page has NO <code>/demo</code> lease token and NO <code>Path=/demo</code> cookie. Calling <code>/demo/api/orders</code> from here returns <code>403 Forbidden</code>.</p>
+  <button id="try-call">Try calling /demo/api/orders</button>
   <pre id="out"></pre>
   <script>
     document.getElementById("try-call").onclick = async () => {
-      const res = await fetch("/my-page/api/orders");
+      const res = await fetch("/demo/api/orders");
       document.getElementById("out").textContent = res.status + " " + await res.text();
     };
   </script>
@@ -139,13 +139,13 @@ export function createByoUiServer({
       return;
     }
 
-    if (url.pathname.startsWith("/my-page/api/")) {
+    if (url.pathname.startsWith("/demo/api/")) {
       const requiredScope = req.method === "POST" ? "orders:note" : "orders:read";
       const check = verifyPageLease({
         headers: req.headers,
         secret,
         expectedOrigin: origin,
-        allowedPath: "/my-page",
+        allowedPath: "/demo",
         requiredScope,
         expectedSessionId: sessionId,
       });
@@ -165,17 +165,17 @@ export function createByoUiServer({
         path: url.pathname,
       });
 
-      if (req.method === "GET" && url.pathname === "/my-page/api/catalog") {
+      if (req.method === "GET" && url.pathname === "/demo/api/catalog") {
         sendJson(res, 200, { ok: true, catalog: CATALOG });
         return;
       }
 
-      if (req.method === "GET" && url.pathname === "/my-page/api/orders") {
+      if (req.method === "GET" && url.pathname === "/demo/api/orders") {
         sendJson(res, 200, { ok: true, user: check.payload.sub, orders, auditCount: auditLog.length });
         return;
       }
 
-      const noteMatch = url.pathname.match(/^\/my-page\/api\/orders\/([^/]+)\/note$/);
+      const noteMatch = url.pathname.match(/^\/demo\/api\/orders\/([^/]+)\/note$/);
       if (req.method === "POST" && noteMatch) {
         try {
           const body = await readJsonBody(req);

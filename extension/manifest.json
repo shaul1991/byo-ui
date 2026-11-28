@@ -2,10 +2,13 @@
   "manifest_version": 3,
   "name": "BYO-UI Starter Workspace",
   "version": "0.1.0",
-  "description": "Mount your own custom UI on the authorized /my-page canvas using page-scoped API leases.",
+  "description": "Mount your own custom UI on the authorized /demo canvas using page-scoped API leases.",
   "content_scripts": [
     {
-      "matches": ["http://localhost:3100/my-page*"],
+      "matches": [
+        "https://byo-ui.io/demo*",
+        "http://localhost:3100/demo*"
+      ],
       "js": ["content.js"],
       "run_at": "document_idle"
     }

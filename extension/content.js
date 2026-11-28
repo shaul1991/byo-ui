@@ -69,7 +69,7 @@
         const note = prompt(`Note for ${o.id}:`, o.note || "");
         if (note === null) return;
         try {
-          await api(`/my-page/api/orders/${encodeURIComponent(o.id)}/note`, {
+          await api(`/demo/api/orders/${encodeURIComponent(o.id)}/note`, {
             method: "POST",
             body: JSON.stringify({ note }),
           });
@@ -84,11 +84,11 @@
 
   async function loadOrders() {
     const status = shadow.getElementById("status");
-    status.textContent = "Fetching via /my-page/api/orders ...";
+    status.textContent = "Fetching via /demo/api/orders ...";
     try {
-      const data = await api("/my-page/api/orders");
+      const data = await api("/demo/api/orders");
       cachedOrders = data.orders;
-      status.textContent = `Loaded ${cachedOrders.length} orders (audit log entries: ${data.auditCount})`;
+      status.textContent = `Loaded ${cachedOrders.length} orders`;
       render();
     } catch (err) {
       status.textContent = `Blocked: ${err.message}`;

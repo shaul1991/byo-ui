@@ -10,7 +10,9 @@ Instead of shipping a fixed UI or forcing customers to host separate frontend ap
 
 ---
 
-## 30-Second Quickstart (Node.js 18+, Zero Dependencies)
+## Live Demo (`byo-ui.io`) & 30-Second Local Quickstart
+
+- **Live demo**: `https://byo-ui.io/demo` (blocked test: `https://byo-ui.io/blocked`)
 
 ```sh
 git clone https://github.com/shaul1991/byo-ui.git
@@ -19,10 +21,10 @@ npm test
 npm start
 ```
 
-1. Open `http://localhost:3100/my-page` in Chrome.
+1. Open `https://byo-ui.io/demo` or `http://localhost:3100/demo` in Chrome.
 2. Open `chrome://extensions` → enable **Developer mode** → **Load unpacked** → select `extension/`.
-3. Reload `/my-page` to see your custom Shadow DOM workspace call `/my-page/api/orders`.
-4. Open `http://localhost:3100/other-page` and click the test button to verify that `/my-page/api/orders` returns **`403 Forbidden`**.
+3. Reload `/demo` to see your custom Shadow DOM workspace call `/demo/api/orders`.
+4. Open `/blocked` and click the test button to verify that `/demo/api/orders` returns **`403 Forbidden`**.
 
 ---
 
