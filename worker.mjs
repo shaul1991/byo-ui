@@ -1,3 +1,5 @@
+import { FINANCE_CATALOG, FINANCE_PRESETS, fetchFscFinance, renderFinancePage, validateFinanceParams } from "./finance.mjs";
+
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
@@ -63,8 +65,8 @@ function parseCookies(header = "") {
   return out;
 }
 
-export async function issueDemoLease({ userId, allowedPath = "/demo", secret, ttlSec = 300, nowSec = Math.floor(Date.now() / 1000) }) {
-  const payload = { sub: userId, path: allowedPath, scopes: ["orders:read", "orders:note"], iat: nowSec, exp: nowSec + ttlSec };
+export async function issueDemoLease({ userId, allowedPath = "/demo", scopes = ["orders:read", "orders:note"], secret, ttlSec = 300, nowSec = Math.floor(Date.now() / 1000) }) {
+  const payload = { sub: userId, path: allowedPath, scopes, iat: nowSec, exp: nowSec + ttlSec };
   const body = toBase64Url(enc.encode(JSON.stringify(payload)));
   const sig = await hmacSign(secret, body);
   return `${body}.${sig}`;
@@ -174,6 +176,7 @@ function renderHome(lang = "ko") {
     <a class="brand" href="/${en ? "?lang=en" : ""}">byo-ui.io</a>
     <nav>
       <a href="/demo">Live Demo (/demo)</a>
+      <a href="/finance">Finance API (/finance)</a>
       <a href="/blocked">Blocked (/blocked)</a>
       <a href="https://github.com/shaul1991/byo-ui">GitHub</a>
       <a href="/${en ? "" : "?lang=en"}">${en ? "한국어" : "English"}</a>
@@ -690,8 +693,42 @@ export default {
       });
     }
 
+    if (isRead && (url.pathname === "/finance" || url.pathname === "/finance/")) {
+      const lease = await issueDemoLease({ userId, allowedPath: "/finance", scopes: ["finance:read"], secret, ttlSec: 300 });
+      const cookie = `byo_demo_lease=1; Path=/finance; HttpOnly; ${isHttps ? "Secure; " : ""}SameSite=Strict; Max-Age=300`;
+      return new Response(request.method === "HEAD" ? null : renderFinancePage(lease, userId, SHARED_CSS), {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Referrer-Policy": "same-origin",
+          "Set-Cookie": cookie,
+        },
+      });
+    }
+
+    if (url.pathname.startsWith("/finance/api/")) {
+      const subPath = url.pathname.slice("/finance/api/".length);
+      const check = await verifyDemoRequest(request, { secret, expectedOrigin: origin, allowedPath: "/finance", requiredScope: "finance:read" });
+      if (!check.ok) return jsonResponse({ ok: false, error: check.error }, check.status);
+
+      if (request.method === "GET" && subPath === "catalog") {
+        return jsonResponse({ ok: true, catalog: FINANCE_CATALOG });
+      }
+      if (request.method === "GET" && subPath === "presets") {
+        return jsonResponse({ ok: true, presets: FINANCE_PRESETS });
+      }
+      if (request.method === "GET" && (subPath === "summary" || subPath === "bs" || subPath === "income")) {
+        const params = validateFinanceParams(url.searchParams);
+        if (!params.ok) return jsonResponse({ ok: false, error: params.error }, params.status);
+        const result = await fetchFscFinance(subPath, { crno: params.crno, bizYear: params.bizYear, env });
+        if (!result.ok) return jsonResponse({ ok: false, error: result.error }, result.status);
+        return jsonResponse(result.payload, result.status);
+      }
+      return jsonResponse({ ok: false, error: "Unknown finance API endpoint" }, 404);
+    }
+
     const userPageMatch = url.pathname.match(/^\/([a-z0-9][a-z0-9_-]{1,31})\/?$/i);
-    const reserved = new Set(["demo", "blocked", "favicon.ico", "robots.txt"]);
+    const reserved = new Set(["demo", "blocked", "finance", "favicon.ico", "robots.txt"]);
     if (isRead && userPageMatch && !reserved.has(userPageMatch[1].toLowerCase())) {
       const username = userPageMatch[1].toLowerCase();
       const basePath = `/${username}`;
@@ -708,7 +745,7 @@ export default {
     }
 
     const apiMatch = url.pathname.match(/^\/(demo|[a-z0-9][a-z0-9_-]{1,31})\/api\/(.*)$/i);
-    if (apiMatch && apiMatch[1].toLowerCase() !== "blocked") {
+    if (apiMatch && apiMatch[1].toLowerCase() !== "blocked" && apiMatch[1].toLowerCase() !== "finance") {
       const scopeName = apiMatch[1].toLowerCase();
       const allowedPath = `/${scopeName}`;
       const subPath = apiMatch[2];
