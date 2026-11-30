@@ -57,22 +57,22 @@ function getSampleData(kind, crno, bizYear) {
   }
   if (kind === "bs") {
     return [
-      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "유동자산", crtmAcitAmt: "227062266000000", frmtrmAcitAmt: "195936557000000" },
-      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "비유동자산", crtmAcitAmt: "287469682000000", frmtrmAcitAmt: "259969423000000" },
-      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "자산총계", crtmAcitAmt: "514531948000000", frmtrmAcitAmt: "455905980000000" },
-      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "유동부채", crtmAcitAmt: "93326299000000", frmtrmAcitAmt: "75719452000000" },
-      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "비유동부채", crtmAcitAmt: "19013579000000", frmtrmAcitAmt: "16508663000000" },
-      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "부채총계", crtmAcitAmt: "112339878000000", frmtrmAcitAmt: "92228115000000" },
-      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "자본총계", crtmAcitAmt: "402192070000000", frmtrmAcitAmt: "363677865000000" },
+      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "유동자산", crtmAcitAmt: "227062266000000", pvtrAcitAmt: "195936557000000" },
+      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "비유동자산", crtmAcitAmt: "287469682000000", pvtrAcitAmt: "259969423000000" },
+      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "자산총계", crtmAcitAmt: "514531948000000", pvtrAcitAmt: "455905980000000" },
+      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "유동부채", crtmAcitAmt: "93326299000000", pvtrAcitAmt: "75719452000000" },
+      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "비유동부채", crtmAcitAmt: "19013579000000", pvtrAcitAmt: "16508663000000" },
+      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "부채총계", crtmAcitAmt: "112339878000000", pvtrAcitAmt: "92228115000000" },
+      { crno, bizYear, fnclDcdNm: "연결재무상태표(샘플)", acitNm: "자본총계", crtmAcitAmt: "402192070000000", pvtrAcitAmt: "363677865000000" },
     ];
   }
   return [
-    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "매출액", crtmAcitAmt: "300870903000000", frmtrmAcitAmt: "258935494000000" },
-    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "매출원가", crtmAcitAmt: "186562268000000", frmtrmAcitAmt: "180388580000000" },
-    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "매출총이익", crtmAcitAmt: "114308635000000", frmtrmAcitAmt: "78546914000000" },
-    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "판매비와관리비", crtmAcitAmt: "81582674000000", frmtrmAcitAmt: "71979938000000" },
-    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "영업이익", crtmAcitAmt: "32725961000000", frmtrmAcitAmt: "6566976000000" },
-    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "당기순이익", crtmAcitAmt: "34451351000000", frmtrmAcitAmt: "15487100000000" },
+    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "매출액", crtmAcitAmt: "300870903000000", pvtrAcitAmt: "258935494000000" },
+    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "매출원가", crtmAcitAmt: "186562268000000", pvtrAcitAmt: "180388580000000" },
+    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "매출총이익", crtmAcitAmt: "114308635000000", pvtrAcitAmt: "78546914000000" },
+    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "판매비와관리비", crtmAcitAmt: "81582674000000", pvtrAcitAmt: "71979938000000" },
+    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "영업이익", crtmAcitAmt: "32725961000000", pvtrAcitAmt: "6566976000000" },
+    { crno, bizYear, fnclDcdNm: "연결손익계산서(샘플)", acitNm: "당기순이익", crtmAcitAmt: "34451351000000", pvtrAcitAmt: "15487100000000" },
   ];
 }
 
@@ -426,7 +426,7 @@ export function renderFinancePage(lease, userId, sharedCss) {
         "<h3 style='margin-top:1rem;'>" + esc(title) + "</h3>" +
         (rows.length
           ? "<table><thead><tr><th>계정과목</th><th class='num'>당기 금액</th><th class='num'>전기 금액</th></tr></thead><tbody>" +
-            rows.map((r) => "<tr><td>" + esc(r.acitNm || "-") + "</td><td class='num'>" + esc(fmtKRW(r.crtmAcitAmt)) + "</td><td class='num'>" + esc(fmtKRW(r.frmtrmAcitAmt)) + "</td></tr>").join("") +
+            rows.map((r) => "<tr><td>" + esc(r.acitNm || "-") + "</td><td class='num'>" + esc(fmtKRW(r.crtmAcitAmt)) + "</td><td class='num'>" + esc(fmtKRW(r.pvtrAcitAmt ?? r.frmtrmAcitAmt)) + "</td></tr>").join("") +
             "</tbody></table>"
           : "<p class='muted'>세부 계정과목 데이터가 없습니다.</p>");
 
@@ -486,8 +486,8 @@ export function renderFinancePage(lease, userId, sharedCss) {
         "https://byo-ui.io/finance 의 4번 탭(Sandbox)에 붙여넣을 단일 HTML/CSS/JS 코드를 만들어줘.",
         "사용 가능한 브릿지 API (외부 fetch 금지, connect-src 'none'):",
         "- await window.byoApi('finance.summary', {}) -> { items: [{ fnclDcdNm, bizYear, enpSaleAmt, enpBzopPft, enpCrtmNpf, enpTastAmt, enpTdbtAmt, enpTcptAmt, fnclDebtRto }] }",
-        "- await window.byoApi('finance.bs', {}) -> { items: [{ acitNm, crtmAcitAmt, frmtrmAcitAmt }] }",
-        "- await window.byoApi('finance.income', {}) -> { items: [{ acitNm, crtmAcitAmt, frmtrmAcitAmt }] }",
+        "- await window.byoApi('finance.bs', {}) -> { items: [{ acitNm, crtmAcitAmt, pvtrAcitAmt }] }",
+        "- await window.byoApi('finance.income', {}) -> { items: [{ acitNm, crtmAcitAmt, pvtrAcitAmt }] }",
         "요구사항: 내 기준에 맞춰 매출/영업이익률/부채비율을 한눈에 보는 대시보드를 만들어줘.",
       ].join("\\n");
       await navigator.clipboard.writeText(prompt);

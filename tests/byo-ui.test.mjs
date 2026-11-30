@@ -223,6 +223,15 @@ test("Public Finance example (/finance) enforces path-scoped lease, validates pa
   assert.equal(summaryBody.mode, "sample");
   assert.equal(summaryBody.items.length, 1);
 
+  const bsRes = await worker.fetch(
+    new Request("https://byo-ui.io/finance/api/bs?crno=1301110006246&bizYear=2024", { headers: finHeaders }),
+    env
+  );
+  assert.equal(bsRes.status, 200);
+  const bsBody = await bsRes.json();
+  assert.ok(bsBody.items[0].pvtrAcitAmt, "bs item should expose V2 pvtrAcitAmt field");
+  assert.match(html, /pvtrAcitAmt/);
+
   // Invalid or explicitly empty crno / bizYear rejected with 400
   for (const query of ["crno=abc&bizYear=2024", "crno=&bizYear=2024", "crno=1301110006246&bizYear="]) {
     const badParamRes = await worker.fetch(
